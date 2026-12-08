@@ -17,6 +17,9 @@ struct RigBuddyApp: App {
                 VehicleView()
                     .tabItem { Label("Araç", systemImage: "gauge.with.dots.needle.67percent") }
                     .tag(1)
+                RadioView()
+                    .tabItem { Label("Radyo", systemImage: "radio") }
+                    .tag(4)
                 VoiceView()
                     .tabItem { Label("Ses", systemImage: voice.enabled ? "mic.fill" : "mic") }
                     .tag(3)

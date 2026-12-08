@@ -12,6 +12,10 @@ final class AgentClient: ObservableObject {
     @Published private(set) var telemetry: J?
     @Published private(set) var gameFront: Bool?
     @Published private(set) var gameKeys: [String: String] = [:]
+    /// What the in-game radio plays: {name, genre, country, song, source}, nil when it is off.
+    @Published private(set) var radio: J?
+    /// Counts radio messages, so a view can react even when the station did not change.
+    @Published private(set) var radioUpdates = 0
     @Published private(set) var message = ""
 
     /// The PC's answer to a button press: {"type":"button","id","ok","error"?}.
@@ -160,6 +164,9 @@ final class AgentClient: ObservableObject {
             gameFront = m["front"].optionalBool
         case "button":
             onButtonResult?(m)
+        case "radio":
+            radio = m["data"].isNull ? nil : m["data"]
+            radioUpdates += 1
         default:
             break
         }
