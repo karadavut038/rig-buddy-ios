@@ -1,0 +1,50 @@
+name: IPA olustur
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode surumu
+        run: xcodebuild -version
+
+      - name: Proje dosyasini olustur (XcodeGen)
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Derle (imzasiz)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project RigBuddy.xcodeproj \
+            -scheme RigBuddy \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tee xcodebuild.log | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
+          test -d build/Build/Products/Release-iphoneos/RigBuddy.app
+
+      - name: IPA paketle
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/RigBuddy.app Payload/
+          zip -qry RigBuddy-unsigned.ipa Payload
+          ls -lh RigBuddy-unsigned.ipa
+
+      - name: Derleme gunlugu (hata olursa)
+        if: failure()
+        run: grep -E "error:" -A 3 xcodebuild.log | head -n 120 || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RigBuddy-ipa
+          path: RigBuddy-unsigned.ipa
+          if-no-files-found: error
