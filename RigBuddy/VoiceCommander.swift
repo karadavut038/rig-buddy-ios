@@ -25,6 +25,8 @@ final class VoiceCommander: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
 
     private weak var agent: AgentClient?
     private weak var store: ButtonBoxStore?
+    private weak var tuner: RadioTuner?
+    private static let stationPrefix = "station:"
 
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "tr-TR"))
     private let engine = AVAudioEngine()
@@ -47,15 +49,16 @@ final class VoiceCommander: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
 
     // MARK: - setup
 
-    func configure(agent: AgentClient, store: ButtonBoxStore) {
+    func configure(agent: AgentClient, store: ButtonBoxStore, tuner: RadioTuner) {
         self.agent = agent
         self.store = store
+        self.tuner = tuner
         guard commands.isEmpty else { return }
         var list: [VoiceCommand] = []
         var context: [String] = []
         for a in store.actions {
             var raw: [String] = Self.extra[a.id] ?? []
-            if !raw.contains(a.label) { raw.append(a.label) }
+            if !raw.contains(a.label), !Self.extraOnly.contains(a.id) { raw.append(a.label) }
             var seen = Set<String>()
             var phrases: [String] = []
             for r in raw {
@@ -68,6 +71,18 @@ final class VoiceCommander: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
             if phrases.isEmpty { continue }
             list.append(VoiceCommand(id: a.id, label: a.label, examples: raw, phrases: phrases))
             context.append(contentsOf: (Self.extra[a.id] ?? []).prefix(1))
+        }
+        // Saying a station's name tunes the in-game radio to it.
+        for s in RadioStation.all {
+            let full = Self.normalize(s.name)
+            var phrases = [full]
+            for short in [full.hasSuffix(" fm") ? String(full.dropLast(3)) : "",
+                          full.hasPrefix("radyo ") ? String(full.dropFirst(6)) : ""] where short.count >= 5 {
+                phrases.append(short)
+            }
+            list.append(VoiceCommand(id: Self.stationPrefix + s.name, label: "Radyo: \(s.name)",
+                                     examples: [s.name, "\(s.name) aç"], phrases: phrases))
+            context.append(s.name)
         }
         commands = list
         contextual = Array(context.prefix(100))
@@ -252,11 +267,11 @@ final class VoiceCommander: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
     @discardableResult
     private func evaluate(_ text: String) -> Bool {
         guard !speaking else { return false }
-        let heardText = " " + Self.normalize(text)
+        let words = Self.normalize(text).split(separator: " ").map(String.init)
         var best: VoiceCommand?
         var bestLength = 0
         for c in commands {
-            for p in c.phrases where p.count > bestLength && heardText.contains(" " + p) {
+            for p in c.phrases where p.count > bestLength && Self.contains(words, phrase: p) {
                 best = c
                 bestLength = p.count
             }
@@ -264,6 +279,22 @@ final class VoiceCommander: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         guard let cmd = best else { return false }
         run(cmd)
         return true
+    }
+
+    /// True when the phrase's words appear in a row, each as the start of a heard word, so Turkish suffixes still match
+    /// ("sesi kıs" matches "sesini kıs", "el freni" matches "el frenini").
+    static func contains(_ words: [String], phrase: String) -> Bool {
+        let p = phrase.split(separator: " ").map(String.init)
+        guard !p.isEmpty, words.count >= p.count else { return false }
+        for start in 0...(words.count - p.count) {
+            var ok = true
+            for j in 0..<p.count where !words[start + j].hasPrefix(p[j]) {
+                ok = false
+                break
+            }
+            if ok { return true }
+        }
+        return false
     }
 
     private func keyFor(_ action: String) -> String {
@@ -280,6 +311,18 @@ final class VoiceCommander: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
     private func run(_ cmd: VoiceCommand) {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         guard let agent else { return }
+        if cmd.id.hasPrefix(Self.stationPrefix) {
+            let name = String(cmd.id.dropFirst(Self.stationPrefix.count))
+            guard let station = RadioStation.find(name), let tuner else { return }
+            guard agent.connected else {
+                lastCommand = "PC'ye bağlı değil"
+                return
+            }
+            tuner.tune(station)
+            lastCommand = cmd.label
+            if spokenFeedback { say(station.name) }
+            return
+        }
         let key = keyFor(cmd.id)
         guard !key.isEmpty else {
             lastCommand = "\(cmd.label): oyunda bu işleve tuş atanmamış"
@@ -350,6 +393,9 @@ final class VoiceCommander: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         return String(chars).split(separator: " ").joined(separator: " ")
     }
 
+    /// Functions whose bare name is too short or too broad to trigger them ("Radyo" would catch "radyo sesini kıs").
+    static let extraOnly: Set<String> = ["radio"]
+
     /// Extra ways to say each function, on top of its own name.
     static let extra: [String: [String]] = [
         "horn": ["korna", "korna çal", "kornaya bas"],
@@ -409,11 +455,16 @@ final class VoiceCommander: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         "cam8": ["kamera sekiz", "kamera 8"],
         "showmirrors": ["aynaları göster", "aynalar"],
         "entrdoors": ["kapıları aç", "kapıları kapat", "kapıyı aç", "kapıyı kapat"],
-        "radiotoggle": ["radyoyu aç", "radyoyu kapat", "radyo aç", "radyo kapat", "müziği aç", "müziği kapat"],
-        "radionext": ["sonraki istasyon", "sonraki kanal", "kanal değiştir", "radyo ileri", "sonraki radyo"],
-        "radioprev": ["önceki istasyon", "önceki kanal", "radyo geri"],
-        "radioup": ["sesi aç", "sesi artır", "sesi arttır", "sesi yükselt", "radyo sesi artır"],
-        "radiodown": ["sesi kıs", "sesi azalt", "sesi düşür", "radyo sesi azalt"],
+        "radio": ["radyo ekranı", "radyo menüsü", "radyo listesi"],
+        "radiotoggle": ["radyoyu aç", "radyoyu kapat", "radyo aç", "radyo kapat", "radyo çal", "radyoyu çal",
+                        "radyo başlat", "radyoyu başlat", "radyoyu durdur", "müzik çal", "müziği aç", "müziği kapat"],
+        "radionext": ["sonraki istasyon", "sonraki kanal", "kanal değiştir", "radyo ileri", "sonraki radyo",
+                      "istasyon değiştir", "radyo değiştir"],
+        "radioprev": ["önceki istasyon", "önceki kanal", "radyo geri", "önceki radyo"],
+        "radioup": ["sesi aç", "sesi artır", "sesi arttır", "sesi yükselt", "radyo sesi artır", "radyo sesi aç",
+                    "radyo sesi yükselt", "sesi biraz aç"],
+        "radiodown": ["sesi kıs", "sesi azalt", "sesi düşür", "radyo sesi azalt", "radyo sesi kıs",
+                      "radyo sesi düşür", "sesi biraz kıs"],
         "radiofav": ["favori istasyon", "favori radyo"],
         "navmap": ["haritayı aç", "haritayı kapat", "harita"],
         "mapzoom_in": ["haritayı yakınlaştır", "yakınlaştır"],

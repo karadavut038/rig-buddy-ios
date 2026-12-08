@@ -5,6 +5,7 @@ struct RigBuddyApp: App {
     @StateObject private var agent = AgentClient()
     @StateObject private var store = ButtonBoxStore()
     @StateObject private var voice = VoiceCommander()
+    @StateObject private var tuner = RadioTuner()
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab = 0
 
@@ -30,10 +31,15 @@ struct RigBuddyApp: App {
             .environmentObject(agent)
             .environmentObject(store)
             .environmentObject(voice)
+            .environmentObject(tuner)
             .tint(Color(red: 1.0, green: 0.72, blue: 0.0))
             .preferredColorScheme(.dark)
+            .onChange(of: agent.radioUpdates) { _ in
+                tuner.radioChanged()
+            }
             .onAppear {
-                voice.configure(agent: agent, store: store)
+                tuner.configure(agent)
+                voice.configure(agent: agent, store: store, tuner: tuner)
                 if !agent.hasHost || agent.needsPairing { tab = 2 }
             }
             .onChange(of: agent.needsPairing) { needs in

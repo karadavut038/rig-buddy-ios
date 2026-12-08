@@ -195,7 +195,7 @@ final class RadioTuner: ObservableObject {
 /// The radio tab: what the game plays, the radio keys and the Turkish station list.
 struct RadioView: View {
     @EnvironmentObject var agent: AgentClient
-    @StateObject private var tuner = RadioTuner()
+    @EnvironmentObject var tuner: RadioTuner
 
     var body: some View {
         NavigationStack {
@@ -225,11 +225,7 @@ struct RadioView: View {
             .navigationTitle("Radyolar")
         }
         .onAppear {
-            tuner.configure(agent)
             agent.loadGameKeys()
-        }
-        .onChange(of: agent.radioUpdates) { _ in
-            tuner.radioChanged()
         }
     }
 

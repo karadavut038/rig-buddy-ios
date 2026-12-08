@@ -14,8 +14,8 @@ targets:
       path: RigBuddy/Info.plist
       properties:
         CFBundleDisplayName: Rig Buddy
-        CFBundleShortVersionString: "1.2.0"
-        CFBundleVersion: "3"
+        CFBundleShortVersionString: "1.3.0"
+        CFBundleVersion: "4"
         NSMicrophoneUsageDescription: "Sesli komut için mikrofon kullanılır: söylediğin komut oyunda ilgili tuşa basar."
         NSSpeechRecognitionUsageDescription: "Söylediğin Türkçe komutları anlamak için iPhone'un konuşma tanıması kullanılır."
         LSRequiresIPhoneOS: true
