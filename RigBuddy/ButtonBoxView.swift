@@ -169,6 +169,7 @@ struct ButtonBoxView: View {
                     }
                 }
             }
+            MicButton()
             chip(editing ? "Bitti" : "Düzenle", on: editing) {
                 releaseAll()
                 editing.toggle()

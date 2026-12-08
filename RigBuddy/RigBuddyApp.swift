@@ -4,6 +4,7 @@ import SwiftUI
 struct RigBuddyApp: App {
     @StateObject private var agent = AgentClient()
     @StateObject private var store = ButtonBoxStore()
+    @StateObject private var voice = VoiceCommander()
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab = 0
 
@@ -16,15 +17,20 @@ struct RigBuddyApp: App {
                 VehicleView()
                     .tabItem { Label("Araç", systemImage: "gauge.with.dots.needle.67percent") }
                     .tag(1)
+                VoiceView()
+                    .tabItem { Label("Ses", systemImage: voice.enabled ? "mic.fill" : "mic") }
+                    .tag(3)
                 ConnectView()
                     .tabItem { Label("Bağlantı", systemImage: agent.connected ? "wifi" : "wifi.exclamationmark") }
                     .tag(2)
             }
             .environmentObject(agent)
             .environmentObject(store)
+            .environmentObject(voice)
             .tint(Color(red: 1.0, green: 0.72, blue: 0.0))
             .preferredColorScheme(.dark)
             .onAppear {
+                voice.configure(agent: agent, store: store)
                 if !agent.hasHost || agent.needsPairing { tab = 2 }
             }
             .onChange(of: agent.needsPairing) { needs in
@@ -33,9 +39,14 @@ struct RigBuddyApp: App {
         }
         .onChange(of: scenePhase) { phase in
             switch phase {
-            case .active: agent.start()
-            case .background: agent.stop()
-            default: break
+            case .active:
+                agent.start()
+                voice.resume()
+            case .background:
+                voice.suspend()
+                agent.stop()
+            default:
+                break
             }
         }
     }

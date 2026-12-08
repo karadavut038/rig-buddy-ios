@@ -9,6 +9,8 @@ Euro Truck Simulator 2 / American Truck Simulator için telefonu buton kutusuna 
   dosyasındaki tuşu kullanır.
 - **Yol bilgisayarı:** hız, hız limiti, vites, devir, hız sabitleyici, yakıt, AdBlue, sıcaklıklar, basınçlar, hasarlar,
   iş bilgisi (yük, nereden/nereye, kalan yol, kazanç), ışıklar.
+- **Sesli komut (v1.1):** iPhone'un Türkçe konuşma tanımasıyla "farları aç", "dörtlüleri yak", "el freni", "kruz artır",
+  "kamera değiştir" gibi ~100 komut. Buton kutusundaki mikrofon düğmesiyle ya da **Ses** sekmesinden açılır.
 - **Eşleştirme:** PC'deki 6 haneli kod bir kez girilir, sonra otomatik bağlanır.
 
 Harita/navigasyon, iş ilanları, radyo ve ses modları bu sürümde yok.
