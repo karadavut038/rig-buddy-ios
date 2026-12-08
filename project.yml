@@ -1,4 +1,4 @@
-﻿name: RigBuddy
+name: RigBuddy
 options:
   bundleIdPrefix: com.karadavut
   deploymentTarget:
@@ -16,8 +16,8 @@ targets:
         CFBundleDisplayName: Rig Buddy
         CFBundleShortVersionString: "1.2.0"
         CFBundleVersion: "3"
-        NSMicrophoneUsageDescription: "Sesli komut iÃ§in mikrofon kullanÄ±lÄ±r: sÃ¶ylediÄŸin komut oyunda ilgili tuÅŸa basar."
-        NSSpeechRecognitionUsageDescription: "SÃ¶ylediÄŸin TÃ¼rkÃ§e komutlarÄ± anlamak iÃ§in iPhone'un konuÅŸma tanÄ±masÄ± kullanÄ±lÄ±r."
+        NSMicrophoneUsageDescription: "Sesli komut için mikrofon kullanılır: söylediğin komut oyunda ilgili tuşa basar."
+        NSSpeechRecognitionUsageDescription: "Söylediğin Türkçe komutları anlamak için iPhone'un konuşma tanıması kullanılır."
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
         UIApplicationSceneManifest:
@@ -32,7 +32,7 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        NSLocalNetworkUsageDescription: "Rig Buddy, oyunun Ã§alÄ±ÅŸtÄ±ÄŸÄ± bilgisayara yerel aÄŸ Ã¼zerinden baÄŸlanÄ±r."
+        NSLocalNetworkUsageDescription: "Rig Buddy, oyunun çalıştığı bilgisayara yerel ağ üzerinden bağlanır."
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
           NSAllowsLocalNetworking: true
